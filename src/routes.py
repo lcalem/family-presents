@@ -996,3 +996,6 @@ with app.app_context():
     def logout():
         session.clear()
         return redirect("/", code=302)
+
+
+import admin  # noqa: E402,F401  registers the /admin pages (needs everything above)

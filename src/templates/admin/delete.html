@@ -1,0 +1,19 @@
+{% extends "layout.html" %}
+{% block content %}
+    <div class="admin">
+        <div class="message alert alert-danger">
+            <h1>Supprimer {{ user.name }} ?</h1>
+            <p>
+                Le compte <strong>{{ user.username }}</strong> et
+                {% if wishes %}ses <strong>{{ wishes }} souhait{{ 's' if wishes > 1 }}</strong>{% else %}sa liste (vide){% endif %}
+                seront supprimés définitivement. Ses participations aux cadeaux des autres restent comptées.
+            </p>
+            <form method="POST" action="/admin/users/{{ user._id }}/delete" class="d-inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="confirm" value="yes">
+                <button type="submit" class="btn btn-danger">Oui, supprimer</button>
+            </form>
+            <a href="/admin/users/{{ user._id }}" class="btn btn-outline-secondary">Annuler</a>
+        </div>
+    </div>
+{% endblock %}
