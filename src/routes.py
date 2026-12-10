@@ -950,8 +950,10 @@ with app.app_context():
 
 
     def count_documents(collection, query):
-        # production runs pymongo 3.0 (no count_documents), recent pymongo has no cursor.count()
-        if hasattr(collection, 'count_documents'):
+        # production runs pymongo 3.0 (no count_documents), recent pymongo has no cursor.count().
+        # Look on the class: on a collection, any unknown name is a sub-collection (db.users.foo is
+        # the collection "users.foo"), so hasattr(collection, ...) is always true.
+        if hasattr(type(collection), 'count_documents'):
             return collection.count_documents(query)
         return collection.find(query).count()
 
