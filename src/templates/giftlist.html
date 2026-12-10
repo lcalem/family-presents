@@ -3,6 +3,7 @@
 
 <h2>{{ title }}</h2>
 
+<div class="gift-list">
 {% for gift in gifts %}
     <div class="gift-box">
       <div class="gift-card" id="gift-card-{{ loop.index }}">
@@ -110,6 +111,7 @@
       </div>
     </div>
 {% endfor %}
+</div>
 
 {% endblock %}
 
