@@ -3,11 +3,15 @@
     <div class="addgift">
         <h1>Ajouter un souhait</h1>
 
-        <a href="/addsurprise" class="btn btn-warning surprise-btn" title="Demander à ce qu'on vous surprenne">Surprise me!</a>
+        <form method="POST" action="/addsurprise" class="surprise-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-warning surprise-btn" title="Demander à ce qu'on vous surprenne">Surprise me!</button>
+        </form>
 
         <p class="required-note"><span class="required-star">*</span> Champs obligatoires</p>
 
         <form class="form-gift" method="POST" action="/addgift">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div class="form-group row">
                 <label for="inputTitle" class="col-sm-2 col-form-label">Titre<span class="required-star" aria-hidden="true">*</span></label>
                 <div class="col-sm-10">

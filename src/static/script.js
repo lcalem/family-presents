@@ -18,18 +18,18 @@ function submitGift(form) {
 function popError(message) {
     var alert = document.getElementById('message');
     var alertMessage = document.getElementById('actual-message');
-    alertMessage.innerHTML = message;
+    alertMessage.textContent = message;
     alert.style.display = 'block';
 }
 
 function popDeleteGift(gift_id, gift_name) {
-    console.log("hello");
     var alert = document.getElementById('message');
     var alertMessage = document.getElementById('actual-message');
-    alertMessage.innerHTML = 'Êtes-vous sûr.e de vouloir supprimer le souhait "' + gift_name + '" ?';
+    // textContent, not innerHTML: the title is shown as text, never run as HTML
+    alertMessage.textContent = 'Êtes-vous sûr.e de vouloir supprimer le souhait "' + gift_name + '" ?';
 
-    var deleteLink = document.getElementById('delete-msg-yes');
-    deleteLink.href = '/deletegift/' + gift_id;
+    var deleteForm = document.getElementById('delete-gift-form');
+    deleteForm.action = '/deletegift/' + encodeURIComponent(gift_id);
 
     alert.style.display = 'block';
 
