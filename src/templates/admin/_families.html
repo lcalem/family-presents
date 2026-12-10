@@ -1,0 +1,17 @@
+{# Family checkboxes (existing families) + a field for new ones. `checked` = families to tick. #}
+{% macro family_fields(families, checked=[], id_prefix='') %}
+    {% if families %}
+        <div class="admin-families">
+            {% for family in families %}
+                <div class="custom-control custom-checkbox custom-control-inline">
+                    <input type="checkbox" class="custom-control-input" name="family" value="{{ family }}"
+                           id="{{ id_prefix }}family{{ loop.index }}" {{ 'checked' if family in checked }}>
+                    <label class="custom-control-label" for="{{ id_prefix }}family{{ loop.index }}">{{ family }}</label>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+    <input type="text" name="new_families" class="form-control mt-2" maxlength="200" id="{{ id_prefix }}newFamilies"
+           placeholder="{{ 'Autre(s) famille(s), séparées par des virgules' if families else 'Familles, séparées par des virgules' }}">
+    <small class="form-text text-muted">On voit les souhaits des personnes avec qui on partage au moins une famille.</small>
+{% endmacro %}

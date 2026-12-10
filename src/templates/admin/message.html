@@ -1,0 +1,13 @@
+{% extends "layout.html" %}
+{% block content %}
+    <div class="admin">
+        <div class="message alert alert-{{ message_type }}">
+            <h1>Administration</h1>
+            <p>{{ message_content }}</p>
+            {% if message_type == "danger" %}
+                <a href="#" onclick="history.back(); return false;" class="btn btn-xs btn-{{ message_type }}">Retour</a>
+            {% endif %}
+            <a href="/admin" class="btn btn-xs btn-{{ message_type }}">Tous les participants</a>
+        </div>
+    </div>
+{% endblock %}

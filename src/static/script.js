@@ -18,18 +18,18 @@ function submitGift(form) {
 function popError(message) {
     var alert = document.getElementById('message');
     var alertMessage = document.getElementById('actual-message');
-    alertMessage.innerHTML = message;
+    alertMessage.textContent = message;
     alert.style.display = 'block';
 }
 
 function popDeleteGift(gift_id, gift_name) {
-    console.log("hello");
     var alert = document.getElementById('message');
     var alertMessage = document.getElementById('actual-message');
-    alertMessage.innerHTML = 'Êtes-vous sûr.e de vouloir supprimer le souhait "' + gift_name + '" ?';
+    // textContent, not innerHTML: the title is shown as text, never run as HTML
+    alertMessage.textContent = 'Êtes-vous sûr.e de vouloir supprimer le souhait "' + gift_name + '" ?';
 
-    var deleteLink = document.getElementById('delete-msg-yes');
-    deleteLink.href = '/deletegift/' + gift_id;
+    var deleteForm = document.getElementById('delete-gift-form');
+    deleteForm.action = '/deletegift/' + encodeURIComponent(gift_id);
 
     alert.style.display = 'block';
 
@@ -292,3 +292,40 @@ function setupImageField() {
 }
 
 document.addEventListener('DOMContentLoaded', setupImageField);
+
+
+// Gift cards with notes: turn the card to show / hide the notes on its back.
+function flipGift(index, showNotes) {
+    var card = document.getElementById('gift-card-' + index);
+    if (!card) {
+        return;
+    }
+    card.classList.toggle('flipped', showNotes);
+    // move the focus to the visible face for keyboard users, once it can take it
+    var target = card.querySelector(showNotes ? '.gift-notes-back' : '.gift-notes-btn');
+    var tries = 0;
+    (function focusWhenVisible() {
+        if (!target || tries++ > 40) {
+            return;
+        }
+        if (getComputedStyle(target).visibility === 'visible') {
+            target.focus();
+        } else {
+            setTimeout(focusWhenVisible, 25);
+        }
+    })();
+}
+
+
+// Phones: show / hide the left menu with the "Menu" button of the header.
+function toggleMenu() {
+    var panel = document.getElementById('leftpanel');
+    var button = document.getElementById('menu-toggle-btn');
+    if (!panel) {
+        return;
+    }
+    var open = panel.classList.toggle('open');
+    if (button) {
+        button.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+}

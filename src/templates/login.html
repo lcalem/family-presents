@@ -8,11 +8,16 @@
     
     
     <form action="/login" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="login">
             <div class="login-screen">
                 <div class="app-title">
                     <h1>Login</h1>
                 </div>
+
+                {% for message in get_flashed_messages() %}
+                    <p class="login-error">{{ message }}</p>
+                {% endfor %}
     
                 <div class="login-form">
                     <div class="control-group">

@@ -3,10 +3,20 @@
 
 <h2>{{ title }}</h2>
 
+<div class="gift-list">
 {% for gift in gifts %}
     <div class="gift-box">
+      <div class="gift-card" id="gift-card-{{ loop.index }}">
+       <div class="gift-face gift-face-front">
+        {% if gift.notes %}
+            <button type="button" class="btn btn-light btn-sm gift-notes-btn" onclick="flipGift({{ loop.index }}, true);"
+                    title="Voir les notes" aria-controls="gift-back-{{ loop.index }}">
+                <i class="far fa-sticky-note"></i> Notes
+            </button>
+        {% endif %}
+
         {% if gift.owner == userid %}
-            <span onclick="popDeleteGift('{{gift._id}}', '{{gift.title}}');"><i class="fas fa-times delete-cross"></i></span>
+            <span data-gift-id="{{ gift._id }}" data-gift-title="{{ gift.title }}" onclick="popDeleteGift(this.dataset.giftId, this.dataset.giftTitle);"><i class="fas fa-times delete-cross" title="Supprimer"></i></span>
 
             {% if gift.price %}
                 <a href="/updategift/{{gift._id}}"><i class="far fa-edit edit-gift"></i></a>
@@ -18,14 +28,18 @@
         </div>
         <span class="gift-title">{{ gift.title }}</span><br/>
         <dl class="row gift-details">
-            <dt class="col-sm-3">Pour</dt>
-            <dd class="col-sm-9">{{ gift.owner_name }}</dd>
-            <dt class="col-sm-3">Où</dt>
-            <dd class="col-sm-9">{{ gift.location }}</dd>
+            <dt class="col-3">Pour</dt>
+            <dd class="col-9">{{ gift.owner_name }}</dd>
+            {% if gift.location %}
+                <dt class="col-3">Où</dt>
+                <dd class="col-9">{{ gift.location }}</dd>
+            {% else %}
+                <dt class="col-3" style="visibility: hidden;">Placeholder</dt>
+            {% endif %}
 
             {% if gift.price %}
-                <dt class="col-sm-3">Prix</dt>
-                <dd class="col-sm-9">{{ gift.price }} €
+                <dt class="col-3">Prix</dt>
+                <dd class="col-9">{{ gift.price }} €
                     {% if gift.owner != userid %}
                         {% if gift.remaining_price == 0 %}
                             <span class="gifted-badge badge badge-pill badge-success">Offert !</span>
@@ -50,14 +64,14 @@
                     {% endif %}
                 </dd>
             {% else %}
-                <dt class="col-sm-3" style="visibility: hidden;">Placeholder</dt>
+                <dt class="col-3" style="visibility: hidden;">Placeholder</dt>
             {% endif %}
 
             {% if gift.url %}
-                <dt class="col-sm-3">Lien</dt>
-                <dd class="col-sm-9"><a href="{{ gift.url }}">cliquez ici</a></dd>
+                <dt class="col-3">Lien</dt>
+                <dd class="col-9"><a href="{{ gift.url }}">Cliquez ici</a></dd>
             {% else %}
-                <dt class="col-sm-3" style="visibility: hidden;">Placeholder</dt>
+                <dt class="col-3" style="visibility: hidden;">Placeholder</dt>
             {% endif %}
         </dl>
 
@@ -65,6 +79,7 @@
             <button type="button" class="btn btn-primary btn-participate" id="btn-participate-{{ loop.index }}" onclick="participate({{ loop.index }});">Participer</button>
 
             <form class="form-gift" method="POST" action="/participate">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="div-gift" id="div-gift-{{ loop.index }}">
                     <div class="input-group mb-3">
                         <div class="input-group-prepend">
@@ -82,8 +97,22 @@
             </form>
         {% endif %}
 
+       </div>
+
+       {% if gift.notes %}
+       <div class="gift-face gift-face-back" id="gift-back-{{ loop.index }}" aria-label="Notes : {{ gift.title }}">
+           <span class="gift-title">{{ gift.title }}</span>
+           <h6 class="gift-notes-heading"><i class="far fa-sticky-note"></i> Notes</h6>
+           <div class="gift-notes-text">{{ gift.notes }}</div>
+           <button type="button" class="btn btn-outline-secondary btn-sm gift-notes-back" onclick="flipGift({{ loop.index }}, false);">
+               <i class="fas fa-undo"></i> Retour
+           </button>
+       </div>
+       {% endif %}
+      </div>
     </div>
 {% endfor %}
+</div>
 
 {% endblock %}
 

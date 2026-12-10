@@ -136,9 +136,10 @@ a:hover, a:visited, a:link, a:active {
     display: inline-block;
     border: 1px solid #e7e7e7;
     background-color: #f3f3f3;
-    width: 300px;
+    flex: 0 0 240px;
+    width: 240px;
     min-height: 400px;
-    margin: 30px 30px 30px 30px;
+    margin: 30px 0px 30px 20px;
     padding: 40px 10px 10px 10px;
 }
 
@@ -154,21 +155,34 @@ a:hover, a:visited, a:link, a:active {
     font-weight: bold;
 }
 
-.content {
-    display: inline-block;
-    margin: 30px;
-    min-height: 400px;
-    vertical-align: top;
-    width: 1000px;
+/* menu on the left, content takes the rest of the width */
+.main {
+    display: flex;
+    align-items: flex-start;
 }
 
-.addgift h1, .message h1 {
+.content {
+    flex: 1;
+    min-width: 0;
+    margin: 30px 20px;
+    min-height: 400px;
+}
+
+.addgift h1, .message h1, .admin h1 {
     font-size: 32px;
     margin: 10px 0px 20px 0px;
 }
 
 .addgift-btn {
     margin-top: 20px;
+}
+
+.my-families {
+    color: #777;
+}
+
+.password-form {
+    max-width: 400px;
 }
 
 .surprise-btn {
@@ -204,13 +218,99 @@ a:hover, a:visited, a:link, a:active {
 }
 
 .gift-box {
+    flex: 0 0 300px;
     width: 300px;
     height: 530px;
+    perspective: 1200px;
+    position: relative;
+}
+
+/* keep the hovered card (and its contributors tooltip) above its neighbours */
+.gift-box:hover {
+    z-index: 2;
+}
+
+/* card with notes: the front face turns to show the notes on the back */
+.gift-card {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transition: transform 0.5s ease;
+    transform-style: preserve-3d;
+}
+
+.gift-card.flipped {
+    transform: rotateY(180deg);
+}
+
+.gift-face {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
     border: 1px solid #e7e7e7;
     background-color: #f3f3f3;
     padding: 20px;
-    display: inline-block;
-    margin: 0px 20px 20px 0px;
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
+    /* swap which face is focusable / readable halfway through the turn */
+    transition: visibility 0s linear 0.25s;
+}
+
+.gift-card.flipped .gift-face-front,
+.gift-card:not(.flipped) .gift-face-back {
+    visibility: hidden;
+}
+
+.gift-face-back {
+    transform: rotateY(180deg);
+    display: flex;
+    flex-direction: column;
+}
+
+.gift-notes-btn {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    z-index: 1;
+    padding: 1px 8px;
+    font-size: 0.8em;
+    color: #555;
+    border-color: #ddd;
+    opacity: 0.9;
+}
+
+.gift-notes-heading {
+    color: #777;
+    margin: 0 0 10px 0;
+}
+
+.gift-face-back .gift-title {
+    height: auto;
+    margin: 10px 0 15px 0;
+}
+
+.gift-notes-text {
+    flex: 1;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+    background-color: #fff;
+    border: 1px solid #e7e7e7;
+    border-radius: 4px;
+    padding: 10px;
+}
+
+.gift-notes-back {
+    align-self: flex-start;
+    margin-top: 15px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .gift-card, .gift-face {
+        transition: none;
+    }
 }
 
 .gift-img {
@@ -256,8 +356,10 @@ a:hover, a:visited, a:link, a:active {
     position: fixed;
     z-index: 10;
     top: 30px;
-    left: 500px;
+    left: 50%;
+    transform: translateX(-50%);
     width: 600px;
+    max-width: calc(100% - 20px);
     margin: auto;
     display: none;
 
@@ -294,7 +396,7 @@ a:hover, a:visited, a:link, a:active {
 }
 
 .tooltipi .tooltiptexti {
-  visibility: hidden;
+  display: none;
   width: 200px;
   background-color: #555;
   font-family: "Roboto", "Helvetica Neue", Helvetica, Arial, sans-serif;
@@ -304,22 +406,22 @@ a:hover, a:visited, a:link, a:active {
   padding: 5px 0;
   position: absolute;
   z-index: 1;
-  top: -5px;
-  left: 130%;
+  /* below the icon, right-aligned, so it stays inside the card at any screen width */
+  top: 130%;
+  right: -10px;
 }
 
 .tooltipi .tooltiptexti::after {
   content: "";
   position: absolute;
-  top: 50%;
-  right: 100%;
-  margin-top: -5px;
+  bottom: 100%;
+  right: 12px;
   border-width: 5px;
   border-style: solid;
-  border-color: transparent #555 transparent transparent;
+  border-color: transparent transparent #555 transparent;
 }
 .tooltipi:hover .tooltiptexti {
-  visibility: visible;
+  display: block;
 }
 
 .tooltipi dl {
@@ -351,4 +453,167 @@ a:hover, a:visited, a:link, a:active {
 
 .image-preview[hidden] {
     display: none;
+}
+
+
+/************** small screens (phones) */
+.header .menu-toggle {
+    display: none;
+}
+
+.header .menu-toggle button {
+    background: none;
+    border: 1px solid #666;
+    border-radius: 4px;
+    color: #ddd;
+    padding: 2px 10px;
+    cursor: pointer;
+}
+
+.blabla {
+    max-width: 100%;
+}
+
+/* gift cards keep their size; the gap only goes *between* cards, so a row fits one more card */
+.gift-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+/* Below 920px the menu goes behind the "Menu" button, so cards get the whole width:
+   2 cards per row from ~680px, 1 on phones. */
+@media (max-width: 919px) {
+    .header ul {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+    }
+
+    .header li {
+        float: none;
+        padding: 10px 10px;
+    }
+
+    .header li h1 {
+        width: auto;
+        margin: 0;
+    }
+
+    .header li a {
+        width: auto;
+    }
+
+    .header .menu-toggle {
+        display: block;
+        order: 1;
+    }
+
+    .header li.connect-msg {
+        width: 100%;
+        order: 2;
+        padding-top: 0;
+        text-align: left;
+        font-size: 0.85em;
+        color: #bbb;
+    }
+
+    .main {
+        display: block;
+    }
+
+    /* the menu is hidden behind the "Menu" button (open by default on the home page) */
+    .leftpanel {
+        display: none;
+        width: auto;
+        min-height: 0;
+        margin: 10px;
+        padding: 15px 10px 5px 10px;
+    }
+
+    .leftpanel.open {
+        display: block;
+    }
+
+    .leftpanel ul {
+        padding-left: 30px;
+    }
+
+    .content {
+        margin: 15px 10px;
+        min-height: 0;
+    }
+
+    .gift-list {
+        justify-content: center;
+    }
+
+    .surprise-btn {
+        float: none;
+        margin: 0 0 15px 0;
+    }
+
+}
+
+.required-star {
+    color: #dc3545;
+    margin-left: 2px;
+}
+
+.required-note {
+    color: #777;
+    font-size: 0.9em;
+}
+
+.surprise-form {
+    margin: 0;
+}
+
+.login-error {
+    color: #c0392b;
+    text-align: center;
+    margin: 0 0 15px 0;
+}
+
+/* admin page */
+.admin {
+    max-width: 800px;
+}
+
+.admin h2 {
+    font-size: 22px;
+    margin: 25px 0 15px 0;
+}
+
+.admin-user-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 10px;
+}
+
+.admin-wishes {
+    margin-left: auto;
+    font-size: 0.9em;
+}
+
+.admin-family {
+    margin-right: 5px;
+    font-weight: normal;
+    font-size: 0.85em;
+}
+
+.admin-section {
+    border-top: 1px solid #e7e7e7;
+    padding-bottom: 10px;
+}
+
+.admin-credentials dt {
+    font-weight: normal;
+}
+
+.admin-credentials dd code {
+    font-size: 1.4em;
+    color: #155724;
+    word-break: break-all;
 }
