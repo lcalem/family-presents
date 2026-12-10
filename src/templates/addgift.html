@@ -5,11 +5,13 @@
 
         <a href="/addsurprise" class="btn btn-warning surprise-btn" title="Demander à ce qu'on vous surprenne">Surprise me!</a>
 
+        <p class="required-note"><span class="required-star">*</span> Champs obligatoires</p>
+
         <form class="form-gift" method="POST" action="/addgift">
             <div class="form-group row">
-                <label for="inputTitle" class="col-sm-2 col-form-label">Titre</label>
+                <label for="inputTitle" class="col-sm-2 col-form-label">Titre<span class="required-star" aria-hidden="true">*</span></label>
                 <div class="col-sm-10">
-                    <input name="title" type="text" class="form-control" maxlength="50" id="inputTitle" placeholder="Nom du cadeau">
+                    <input name="title" type="text" class="form-control" maxlength="50" id="inputTitle" placeholder="Nom du cadeau" required>
                 </div>
             </div>
 
@@ -23,9 +25,9 @@
             </div>
 
             <div class="form-group row">
-                <label for="inputPrice" class="col-sm-2 col-form-label">Prix</label>
+                <label for="inputPrice" class="col-sm-2 col-form-label">Prix<span class="required-star" aria-hidden="true">*</span></label>
                 <div class="col-sm-10">
-                    <input name="price" type="text" class="form-control" id="inputPrice" placeholder="Prix généralement constaté">
+                    <input name="price" type="text" class="form-control" id="inputPrice" placeholder="Prix généralement constaté (en euros)" required inputmode="decimal" pattern="\s*[0-9]+([,.][0-9]+)?\s*€?\s*" title="Un nombre en euros, par exemple 25 ou 19,90">
                 </div>
             </div>
 

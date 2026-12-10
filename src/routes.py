@@ -59,16 +59,23 @@ with app.app_context():
 
         return r
 
+    def parse_price(raw_price):
+        '''"25", "19,90", "19.90 €"... -> rounded euros'''
+        m = re.match(r"^\s*([0-9]*[,.]?[0-9]+)", raw_price or '')
+        if not m:
+            raise Exception("Le prix doit être un nombre, par exemple 25 ou 19,90.")
+
+        price = round(float(m.group(1).replace(',', '.')))
+        if price == 0:
+            raise Exception("Les cadeaux gratuits ne sont pas encore gérés ! (mettez un euro symbolique)")
+        return price
+
+
     def format_update_data(raw_data):
         update_data = {}
 
-        if raw_data.get('price'):
-            m = re.match(r"^[0-9]*([,|.]{0,1}[0-9]+)", raw_data["price"])
-            price = round(float(m.group(0).replace(',', '.')))
-
-            if price == 0:
-                raise Exception("Les cadeaux gratuits ne sont toujours pas gérés ! (mettez un euro symbolique)")
-
+        if raw_data.get('price', '').strip():
+            price = parse_price(raw_data['price'])
             update_data['price'] = price
             update_data['remaining_price'] = price
 
@@ -99,11 +106,10 @@ with app.app_context():
         TODO: fix image storing, putting the image in mongodb was pretty shitty anyway (store md5 and url + put image on file storage)
         '''
 
-        m = re.match(r"^[0-9]*([,|.]{0,1}[0-9]+)", raw_data["price"])
-        price = round(float(m.group(0).replace(',', '.')))
+        if not raw_data.get("title", "").strip():
+            raise Exception("Le titre est obligatoire.")
 
-        if price == 0:
-            raise Exception("Les cadeaux gratuits ne sont pas encore gérés ! (mettez un euro symbolique)")
+        price = parse_price(raw_data.get("price"))
 
         gift_data = {
             "title": raw_data["title"],
