@@ -29,6 +29,11 @@ Guide intended for technical people, I don't have a general install yet sorry.
 After this procedure the website should be up and running on your server, to make it accessible from a specific URL you own you then need to make a DNS redirection to your server IP.
 
 
+## Updating the server automatically
+
+The server can update itself whenever `master` changes on GitHub, without opening anything on your router: see [deploy/README.md](deploy/README.md).
+
+
 ## Preview locally (no Docker, no database)
 
 To try changes on your computer, `dev/run_local.py` starts the site with an in-memory fake database filled with a few family members and sample wishes. Nothing is saved: each restart starts from scratch.
