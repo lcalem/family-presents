@@ -21,6 +21,10 @@ Guide intended for technical people, I don't have a general install yet sorry.
 7. Add the users of your system (the password is asked for, and stored hashed with PBKDF2):
    `docker-compose -f docker/docker-compose-prod.yml exec server_prod python3 /app/manage_users.py add <USERNAME> "<DISPLAY_NAME>" Smith Dupond`
    (`... manage_users.py password <USERNAME>` to change a password, `... manage_users.py list` to list users)
+8. Give yourself access to the admin page (`/admin`, "Admin" in the top bar):
+   `docker-compose -f docker/docker-compose-prod.yml exec server_prod python3 /app/manage_users.py admin <USERNAME>`
+   (`admin --remove <USERNAME>` takes it back). From the admin page you can list, add and delete participants,
+   change their families and give them a new password (three words, shown once).
 
 After this procedure the website should be up and running on your server, to make it accessible from a specific URL you own you then need to make a DNS redirection to your server IP.
 

@@ -1,0 +1,51 @@
+{% extends "layout.html" %}
+{% from "admin/_families.html" import family_fields %}
+{% block content %}
+    <div class="admin">
+        <h1>Administration</h1>
+
+        <h2>Participants <span class="badge badge-secondary">{{ users|length }}</span></h2>
+        <div class="list-group admin-users mb-4">
+            {% for user in users %}
+                <a href="/admin/users/{{ user.id }}" class="list-group-item list-group-item-action">
+                    <div class="admin-user-line">
+                        <strong>{{ user.name }}</strong>
+                        <span class="text-muted">{{ user.username }}</span>
+                        {% if user.is_admin %}<span class="badge badge-dark">admin</span>{% endif %}
+                        {% if user.id == userid %}<span class="badge badge-info">vous</span>{% endif %}
+                        <span class="admin-wishes text-muted">{{ user.wishes }} souhait{{ 's' if user.wishes > 1 }}</span>
+                    </div>
+                    <div>
+                        {% for family in user.families %}<span class="badge badge-light admin-family">{{ family }}</span>{% endfor %}
+                    </div>
+                </a>
+            {% endfor %}
+        </div>
+
+        <h2>Ajouter un participant</h2>
+        <form method="POST" action="/admin/users" class="admin-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-group row">
+                <label for="inputUsername" class="col-sm-3 col-form-label">Identifiant<span class="required-star" aria-hidden="true">*</span></label>
+                <div class="col-sm-9">
+                    <input name="username" type="text" class="form-control" id="inputUsername" required
+                           minlength="2" maxlength="30" pattern="[A-Za-z0-9._\-]{2,30}" autocomplete="off" autocapitalize="none"
+                           title="De 2 à 30 caractères : lettres sans accent, chiffres, point, tiret, tiret bas"
+                           placeholder="Pour se connecter, par exemple papy">
+                </div>
+            </div>
+            <div class="form-group row">
+                <label for="inputName" class="col-sm-3 col-form-label">Nom affiché<span class="required-star" aria-hidden="true">*</span></label>
+                <div class="col-sm-9">
+                    <input name="name" type="text" class="form-control" id="inputName" required maxlength="50" placeholder="Par exemple Papy Jean">
+                </div>
+            </div>
+            <div class="form-group row">
+                <div class="col-sm-3 col-form-label">Familles<span class="required-star" aria-hidden="true">*</span></div>
+                <div class="col-sm-9">{{ family_fields(families, id_prefix='add-') }}</div>
+            </div>
+            <p class="text-muted">Un mot de passe de trois mots sera créé et affiché une seule fois, pour que vous le transmettiez.</p>
+            <button type="submit" class="btn btn-primary">Ajouter</button>
+        </form>
+    </div>
+{% endblock %}

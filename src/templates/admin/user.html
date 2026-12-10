@@ -1,0 +1,45 @@
+{% extends "layout.html" %}
+{% from "admin/_families.html" import family_fields %}
+{% block content %}
+    <div class="admin">
+        <p><a href="/admin"><i class="fas fa-arrow-left"></i> Tous les participants</a></p>
+        <h1>{{ user.name }}</h1>
+        <p class="text-muted">
+            Identifiant : <strong>{{ user.username }}</strong>
+            · {{ wishes }} souhait{{ 's' if wishes > 1 }}
+            {% if user.is_admin %}· <span class="badge badge-dark">admin</span>{% endif %}
+        </p>
+
+        <section class="admin-section">
+            <h2>Familles</h2>
+            <form method="POST" action="/admin/users/{{ user._id }}/families">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                {{ family_fields(families, checked=user.families or []) }}
+                <button type="submit" class="btn btn-primary mt-3">Enregistrer les familles</button>
+            </form>
+        </section>
+
+        <section class="admin-section">
+            <h2>Mot de passe</h2>
+            <p>Crée un nouveau mot de passe de trois mots, affiché une seule fois. L'ancien ne marchera plus.</p>
+            <form method="POST" action="/admin/users/{{ user._id }}/password">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-warning">Nouveau mot de passe</button>
+            </form>
+        </section>
+
+        <section class="admin-section">
+            <h2>Supprimer</h2>
+            {% if is_self %}
+                <p class="text-muted">Vous ne pouvez pas supprimer votre propre compte depuis le site.</p>
+            {% else %}
+                <p>Supprime {{ user.name }}{% if wishes %} et ses {{ wishes }} souhait{{ 's' if wishes > 1 }}{% endif %}.
+                    Ses participations aux cadeaux des autres restent comptées.</p>
+                <form method="POST" action="/admin/users/{{ user._id }}/delete">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-outline-danger">Supprimer…</button>
+                </form>
+            {% endif %}
+        </section>
+    </div>
+{% endblock %}

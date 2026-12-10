@@ -38,6 +38,7 @@
                 </button>
             </li>
             <li><a href="/home">Home</a></li>
+            {% if is_admin %}<li><a href="/admin">Admin</a></li>{% endif %}
             <li><a href="/logout">Logout</a></li>
             <li class="connect-msg"><span>Connecté en tant que <strong>{{ username }}</strong></span></li>
         </ul>
