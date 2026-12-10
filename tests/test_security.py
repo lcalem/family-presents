@@ -292,3 +292,27 @@ def test_manage_users_refuses_existing_username(db, typed_passwords):
     typed_passwords()  # must fail before asking for a password
     with pytest.raises(SystemExit):
         manage_users.main(['add', 'alice', 'Again', 'Famille'], db=db)
+
+
+# ------------------------------------------------------------------ the server's old pymongo (3.0)
+
+class OldPymongoCollection(object):
+    '''Like a pymongo 3.0 collection: no count_documents, and any unknown name is a sub-collection.'''
+
+    def __init__(self, docs):
+        self.docs = docs
+
+    def __getattr__(self, name):
+        return OldPymongoCollection([])  # db.users.foo is the collection "users.foo", not a method
+
+    def find(self, query):
+        docs = self.docs
+
+        class Cursor(object):
+            def count(self):
+                return len(docs)
+        return Cursor()
+
+
+def test_count_works_with_pymongo_3_0():
+    assert routes.count_documents(OldPymongoCollection([{}, {}, {}]), {}) == 3
