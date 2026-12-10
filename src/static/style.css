@@ -546,3 +546,13 @@ a:hover, a:visited, a:link, a:active {
     }
 
 }
+
+.required-star {
+    color: #dc3545;
+    margin-left: 2px;
+}
+
+.required-note {
+    color: #777;
+    font-size: 0.9em;
+}

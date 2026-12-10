@@ -30,8 +30,12 @@
         <dl class="row gift-details">
             <dt class="col-3">Pour</dt>
             <dd class="col-9">{{ gift.owner_name }}</dd>
-            <dt class="col-3">Où</dt>
-            <dd class="col-9">{{ gift.location }}</dd>
+            {% if gift.location %}
+                <dt class="col-3">Où</dt>
+                <dd class="col-9">{{ gift.location }}</dd>
+            {% else %}
+                <dt class="col-3" style="visibility: hidden;">Placeholder</dt>
+            {% endif %}
 
             {% if gift.price %}
                 <dt class="col-3">Prix</dt>
@@ -65,7 +69,7 @@
 
             {% if gift.url %}
                 <dt class="col-3">Lien</dt>
-                <dd class="col-9"><a href="{{ gift.url }}">cliquez ici</a></dd>
+                <dd class="col-9"><a href="{{ gift.url }}">Cliquez ici</a></dd>
             {% else %}
                 <dt class="col-3" style="visibility: hidden;">Placeholder</dt>
             {% endif %}

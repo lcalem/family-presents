@@ -23,7 +23,7 @@
             <div class="form-group row">
                 <label for="inputPrice" class="col-sm-2 col-form-label">Prix</label>
                 <div class="col-sm-10">
-                    <input name="price" type="text" class="form-control" id="inputPrice" placeholder="{{gift.price}}" {{disabled}}>
+                    <input name="price" type="text" class="form-control" id="inputPrice" placeholder="{{gift.price}}" {{disabled}} inputmode="decimal" pattern="\s*[0-9]+([,.][0-9]+)?\s*€?\s*" title="Un nombre en euros, par exemple 25 ou 19,90">
                 </div>
             </div>
 
