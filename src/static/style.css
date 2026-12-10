@@ -177,6 +177,10 @@ a:hover, a:visited, a:link, a:active {
     margin-top: 20px;
 }
 
+.password-form {
+    max-width: 400px;
+}
+
 .surprise-btn {
     margin-top: -55px;
     color: #FAFCFF;

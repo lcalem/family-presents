@@ -28,6 +28,7 @@ from flask.sessions import SecureCookieSessionInterface
 from werkzeug.datastructures import ImmutableMultiDict
 from werkzeug.wrappers import Response
 
+import manage_users
 import security
 
 IMAGES_DIR = os.environ.get('IMAGES_DIR', '/app/images')
@@ -956,6 +957,64 @@ with app.app_context():
     def too_many_login_failures(db, username):
         since = datetime.datetime.utcnow() - datetime.timedelta(seconds=LOGIN_FAILURE_WINDOW)
         return count_documents(db.login_failures, {'username': username, 'at': {'$gte': since}}) >= MAX_LOGIN_FAILURES
+
+
+    MIN_PASSWORD_LENGTH = 8
+    MAX_PASSWORD_LENGTH = 200
+
+
+    def password_form(message_type=None, message=None, status_code=200):
+        template_data = get_common_info(session)
+        template_data.update(message_type=message_type, message_content=message,
+                             min_length=MIN_PASSWORD_LENGTH, max_length=MAX_PASSWORD_LENGTH)
+        response = app.make_response(render_template('change_password.html', **template_data))
+        response.status_code = status_code
+        return response
+
+
+    @app.route('/password', methods=['GET'])
+    def change_password_form():
+        if not session.get('logged_in'):
+            return redirect("/", code=302)
+        return password_form()
+
+
+    @app.route('/password', methods=['POST'])
+    def change_password():
+        '''
+        Everyone can choose their own password. The current one is asked for, so someone using
+        a session left open can't take over the account; wrong guesses count as failed logins.
+        '''
+        if not session.get('logged_in'):
+            return redirect("/", code=302)
+
+        db = get_db()
+        user = db.users.find_one({'_id': to_object_id(session.get('logged_as'))})
+        if not user:
+            session.clear()
+            return redirect("/", code=302)
+
+        current = request.form.get('current_password', '')
+        new = request.form.get('new_password', '')
+
+        if too_many_login_failures(db, user['username']):
+            return password_form('danger', "Trop d'essais avec un mauvais mot de passe. Réessayez dans 15 minutes.", 429)
+
+        ok, _ = security.check_password(user.get('password'), current)
+        if not ok:
+            db.login_failures.insert_one({'username': user['username'], 'at': datetime.datetime.utcnow()})
+            return password_form('danger', "Le mot de passe actuel n'est pas le bon.", 400)
+
+        if len(new) < MIN_PASSWORD_LENGTH or len(new) > MAX_PASSWORD_LENGTH:
+            return password_form('danger', "Le nouveau mot de passe doit faire au moins %d caractères." % MIN_PASSWORD_LENGTH, 400)
+        if new != request.form.get('new_password_again', ''):
+            return password_form('danger', "Les deux nouveaux mots de passe ne sont pas identiques.", 400)
+        if new == current:
+            return password_form('danger', "Le nouveau mot de passe est le même que l'actuel.", 400)
+
+        manage_users.set_password(db, user['username'], new)
+        session['csrf_token'] = security.new_csrf_token()
+        return password_form('success', "Votre mot de passe a été changé. Utilisez-le à votre prochaine connexion.")
 
 
     @app.route('/login', methods=['POST'])
