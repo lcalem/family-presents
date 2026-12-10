@@ -315,3 +315,17 @@ function flipGift(index, showNotes) {
         }
     })();
 }
+
+
+// Phones: show / hide the left menu with the "Menu" button of the header.
+function toggleMenu() {
+    var panel = document.getElementById('leftpanel');
+    var button = document.getElementById('menu-toggle-btn');
+    if (!panel) {
+        return;
+    }
+    var open = panel.classList.toggle('open');
+    if (button) {
+        button.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+}
