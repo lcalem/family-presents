@@ -507,6 +507,7 @@ with app.app_context():
         Gets general display info such as:
         - every people you can see (filtered by family visibility)
         - their gift counters
+        - the families of the logged in user
         '''
         info = {
             "userid": sess.get('logged_as'),
@@ -528,6 +529,7 @@ with app.app_context():
             })
         info["people"] = people
         info["counters"] = counters
+        info["my_families"] = user_families
 
         return info
 
