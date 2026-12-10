@@ -10,6 +10,7 @@ import requests
 import shutil
 import sys
 import tempfile
+import urllib.parse
 
 from bson import ObjectId
 from collections import defaultdict
@@ -25,6 +26,8 @@ from werkzeug.wrappers import Response
 
 app = Flask(__name__)
 app.secret_key = os.urandom(12)
+
+IMAGES_DIR = os.environ.get('IMAGES_DIR', '/app/images')
 
 
 with app.app_context():
@@ -77,9 +80,6 @@ with app.app_context():
         if raw_data['link']:
             update_data["url"] = raw_data["link"]
 
-        if raw_data['image']:
-            update_data["image"] = format_image_data(raw_data['image'])
-
         return update_data
 
 
@@ -107,38 +107,205 @@ with app.app_context():
         # TODO check urls
         gift_data["url"] = raw_data["link"]
 
-        # image
-        gift_data["image"] = format_image_data(raw_data.get('image'))
-
         return gift_data
 
 
+    # ---------------------------------------------------------------- images
+    #
+    # The image field accepts: an image URL, a product page URL (we use its
+    # og:image), a data: URL (base64 or URL-encoded, e.g. SVG), raw <svg> markup
+    # or raw base64. The frontend also turns pasted / picked image files into
+    # data: URLs. Images are stored as IMAGES_DIR/<name>.png whatever their real
+    # format (historical naming); the real format is sniffed when displaying.
+
+    MAX_IMAGE_BYTES = 15 * 1024 * 1024
+    IMAGE_FETCH_TIMEOUT = (5, 20)  # connect, read (seconds)
+    IMAGE_FETCH_HEADERS = {
+        # many sites answer 403 to the default "python-requests" user agent
+        'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 '
+                      '(KHTML, like Gecko) Chrome/131.0 Safari/537.36',
+        'Accept': 'image/avif,image/webp,image/apng,image/svg+xml,image/*,text/html;q=0.8,*/*;q=0.5',
+        'Accept-Language': 'fr-FR,fr;q=0.9,en;q=0.8',
+    }
+    IMAGE_ERROR_HINT = ("Astuce : faites un clic droit sur l'image > « Copier l'image », "
+                        "puis collez-la directement dans le champ Image (ou choisissez un fichier).")
+
+
+    class ImageError(Exception):
+        pass
+
+
+    def sniff_image_mime(data):
+        '''
+        Returns the MIME type of an image from its first bytes, or None if it doesn't look like
+        an image browsers can display.
+        '''
+        head = data[:64]
+        if head.startswith(b'\x89PNG\r\n\x1a\n'):
+            return 'image/png'
+        if head.startswith(b'\xff\xd8\xff'):
+            return 'image/jpeg'
+        if head[:6] in (b'GIF87a', b'GIF89a'):
+            return 'image/gif'
+        if head[:4] == b'RIFF' and head[8:12] == b'WEBP':
+            return 'image/webp'
+        if head[4:8] == b'ftyp' and head[8:12] in (b'avif', b'avis'):
+            return 'image/avif'
+        if head.startswith(b'BM'):
+            return 'image/bmp'
+        if head.startswith(b'\x00\x00\x01\x00'):
+            return 'image/x-icon'
+        if looks_like_svg(data):
+            return 'image/svg+xml'
+        return None
+
+
+    def looks_like_svg(data):
+        text = data[:4096].decode('utf-8', errors='ignore').lstrip('\ufeff \t\r\n').lower()
+        # skip <?xml ...?>, <!DOCTYPE ...> and <!-- comments --> before the root element
+        text = re.sub(r'^(\s*(<\?.*?\?>|<!doctype[^>]*>|<!--.*?-->))*\s*', '', text, flags=re.S)
+        return text.startswith('<svg')
+
+
+    def decode_base64_lenient(b64code):
+        '''Accepts whitespace / line breaks, missing padding and the URL-safe alphabet.'''
+        b64code = re.sub(r'\s+', '', urllib.parse.unquote(b64code))
+        b64code = b64code.replace('-', '+').replace('_', '/').rstrip('=')
+        b64code += '=' * (-len(b64code) % 4)
+        try:
+            return base64.b64decode(b64code, validate=True)
+        except (ValueError, TypeError):
+            raise ImageError("Le code base64 de l'image est invalide.")
+
+
+    def parse_data_url(data_url):
+        '''data:[<mediatype>][;base64],<data> -> bytes'''
+        header, sep, payload = data_url.partition(',')
+        if not sep:
+            raise ImageError("Lien data: invalide.")
+        params = [p.strip().lower() for p in header[len('data:'):].split(';')]
+        if 'base64' in params:
+            return decode_base64_lenient(payload)
+        return urllib.parse.unquote_to_bytes(payload)
+
+
+    def normalize_image_url(url):
+        '''Fixes URLs as people paste them: missing scheme, Google/Bing image result links...'''
+        if url.startswith('//'):
+            url = 'https:' + url
+        elif not re.match(r'^[a-z][a-z0-9+.-]*://', url, flags=re.I):
+            url = 'https://' + url
+
+        # Google Images / Bing result links wrap the real image URL in a query parameter
+        query = urllib.parse.parse_qs(urllib.parse.urlparse(url).query)
+        for param in ('imgurl', 'mediaurl'):
+            if query.get(param):
+                return query[param][0]
+        return url
+
+
+    def find_page_image(html, page_url):
+        '''Image URL advertised by a web page (og:image, twitter:image...), or None.'''
+        for tag in re.findall(r'<(?:meta|link)\b[^>]*>', html, flags=re.I):
+            attrs = {k.lower(): v for k, _, v in re.findall(r'''([\w:-]+)\s*=\s*(["'])(.*?)\2''', tag, flags=re.S)}
+            key = (attrs.get('property') or attrs.get('name') or attrs.get('rel') or '').lower()
+            if key in ('og:image', 'og:image:url', 'og:image:secure_url', 'twitter:image', 'twitter:image:src', 'image_src'):
+                src = attrs.get('content') or attrs.get('href')
+                if src:
+                    return urllib.parse.urljoin(page_url, src.replace('&amp;', '&').strip())
+        return None
+
+
+    def download_image(url, follow_page=True):
+        if not re.match(r'^https?://\S+$', url, flags=re.I):
+            raise ImageError("Ce n'est ni un lien vers une image, ni une image.")
+
+        headers = dict(IMAGE_FETCH_HEADERS)
+        parsed = urllib.parse.urlparse(url)
+        headers['Referer'] = '%s://%s/' % (parsed.scheme, parsed.netloc)  # some sites block hotlinking without it
+
+        try:
+            r = requests.get(url, headers=headers, timeout=IMAGE_FETCH_TIMEOUT, stream=True)
+            if r.status_code != 200:
+                raise ImageError("Le site de l'image a refusé de nous la donner (erreur %s)." % r.status_code)
+
+            data = bytearray()
+            for chunk in r.iter_content(64 * 1024):
+                data.extend(chunk)
+                if len(data) > MAX_IMAGE_BYTES:
+                    raise ImageError("L'image est trop lourde (plus de %d Mo)." % (MAX_IMAGE_BYTES // 1024 // 1024))
+        except requests.RequestException:
+            raise ImageError("Impossible de joindre le site de l'image.")
+
+        data = bytes(data)
+        if sniff_image_mime(data):
+            return data
+
+        # a product page instead of an image: use the picture the page advertises for link previews
+        if follow_page and 'html' in r.headers.get('Content-Type', '').lower():
+            page_image = find_page_image(data.decode(r.encoding or 'utf-8', errors='ignore'), r.url)
+            if page_image:
+                return download_image(page_image, follow_page=False)
+
+        raise ImageError("Le lien ne pointe pas vers une image.")
+
+
+    def store_image(data):
+        if not sniff_image_mime(data):
+            raise ImageError("Ce n'est pas une image reconnue (formats acceptés : JPEG, PNG, GIF, WebP, AVIF, SVG, BMP).")
+        imagename = hashlib.md5(data).hexdigest()
+        with open(os.path.join(IMAGES_DIR, imagename + '.png'), 'wb') as fh:
+            fh.write(data)
+        return imagename
+
+
     def format_image_data(image_field):
+        '''
+        Stores the image described by the form field and returns its name.
+        Raises ImageError (with a message for the user) if we can't get an image out of it.
+        '''
+        image_field = (image_field or '').strip()
         if not image_field:
             return 'gift'
 
-        elif image_field.startswith('data:image/') and ';base64,' in image_field:
-            # data:image/jpeg;base64 style images in URL
-            b64code = image_field.split(';base64,')[1]
-            imagename = hashlib.md5(b64code.encode('utf-8')).hexdigest()
-            imagepath = os.path.join('/app/images', imagename + '.png')
-            with open(imagepath, "wb") as fh:
-                fh.write(base64.b64decode(b64code))
-            return imagename
+        if image_field[:5].lower() == 'data:':
+            return store_image(parse_data_url(image_field))
 
-        else:
-            imagename = hashlib.md5(image_field.encode('utf-8')).hexdigest()
-            imagepath = os.path.join('/app/images', imagename + '.png')
+        if looks_like_svg(image_field.encode('utf-8')):  # raw SVG markup
+            return store_image(image_field.encode('utf-8'))
 
-            r = requests.get(image_field, stream=True)
-            if r.status_code == 200:
-                with open(imagepath, 'wb') as f:
-                    r.raw.decode_content = True
-                    shutil.copyfileobj(r.raw, f)
+        if len(image_field) > 100 and re.match(r'^[A-Za-z0-9+/=_\-\s]+$', image_field):  # raw base64
+            try:
+                return store_image(decode_base64_lenient(image_field))
+            except ImageError:
+                pass  # not an image after all, try it as a URL
 
-                return imagename
-            else:
-                return 'gift'
+        return store_image(download_image(normalize_image_url(image_field)))
+
+
+    def resolve_image(image_field, fallback='gift'):
+        '''
+        Returns (image name, warning message or None). On failure the gift keeps `fallback`
+        instead of the whole form being rejected.
+        '''
+        try:
+            return format_image_data(image_field), None
+        except ImageError as e:
+            message = str(e)
+        except Exception as e:
+            print("image error for %r: %r" % (image_field[:200], e), file=sys.stderr)
+            message = "Erreur inattendue en récupérant l'image."
+        return fallback, "L'image n'a pas pu être récupérée : %s %s" % (message, IMAGE_ERROR_HINT)
+
+
+    def image_data_uri(imagename):
+        '''data: URI for an <img> tag, with the real MIME type of the stored image.'''
+        imagepath = os.path.join(IMAGES_DIR, imagename + '.png')
+        if not os.path.exists(imagepath):
+            imagepath = os.path.join(IMAGES_DIR, 'gift.png')
+        with open(imagepath, 'rb') as f_img:
+            data = f_img.read()
+        return 'data:%s;base64,%s' % (sniff_image_mime(data) or 'image/png', base64.b64encode(data).decode())
 
 
     def count_remaining_gifts(userid):
@@ -236,10 +403,7 @@ with app.app_context():
         template_gift['_id'] = str(db_gift["_id"])
 
         # image
-        imagepath = os.path.join('/app/images', db_gift['image']) + '.png'
-        with open(imagepath, "rb") as f_img:
-            encoded_string = base64.b64encode(f_img.read())
-            template_gift['image'] = encoded_string.decode()  # TODO check if we can use the .read() directly?
+        template_gift['image'] = image_data_uri(db_gift.get('image') or 'gift')
 
         if 'price' in db_gift:
             price = db_gift['price']
@@ -309,12 +473,16 @@ with app.app_context():
 
         try:
             gift_data = format_gift_data(content)
+            # a bad image doesn't block the gift: it gets the default image and the user is told why
+            gift_data["image"], image_warning = resolve_image(content.get('image'))
             gift_data["owner"] = ObjectId(session.get('logged_as'))
             gift_data["owner_families"] = user_families
             db.gifts.insert(gift_data)
         except Exception as e:
             return message_template(session, "danger", "Il y a eu une erreur dans le format de vos données, veuillez réessayer. \n %s" % str(e))
 
+        if image_warning:
+            return message_template(session, "warning", "Souhait ajouté, avec l'image par défaut. %s" % image_warning)
         return message_template(session, "success", "Souhait ajouté !")
 
 
@@ -578,15 +746,24 @@ with app.app_context():
 
         else:
             content = request.form.to_dict(flat=True)
-            print("raw gift data %s" % str(content), file=sys.stderr)
+            print("raw gift data %s" % str({k: v[:200] for k, v in content.items()}), file=sys.stderr)
 
             try:
                 update_data = format_update_data(content)
+
+                image_warning = None
+                if content.get('image', '').strip():
+                    # if the new image can't be fetched, keep the current one
+                    image, image_warning = resolve_image(content['image'], fallback=None)
+                    if image:
+                        update_data['image'] = image
 
                 db.gifts.update_one({"_id": ObjectId(giftid)}, {"$set": update_data})
             except Exception as e:
                 return message_template(session, "danger", f"Erreur lors de la mise à jour {str(e)}")
 
+            if image_warning:
+                return message_template(session, "warning", "Cadeau mis à jour, mais l'image n'a pas changé. %s" % image_warning)
             return message_template(session, "success", "Cadeau mis à jour")
 
 

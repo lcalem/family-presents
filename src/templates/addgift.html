@@ -37,18 +37,20 @@
             <div class="form-group row">
                 <label for="imageLink" class="col-sm-2 col-form-label">Image</label>
                 <div class="col-sm-10">
-                    <input type="text" name="image" class="form-control" id="imageLink" placeholder="Lien de l'image">
-                </div>
-                <!-- <span>OU</span>
-                <div class="col-sm-4">
                     <div class="input-group">
-                        <span class="input-group-btn">
-                            <span class="btn btn-default btn-file">
-                                Browse… <input type="file" id="imgInp">
-                            </span>
-                        </span>
-                        <input type="text" class="form-control" readonly>
-                    </div> -->
+                        <input type="text" name="image" class="form-control" id="imageLink" autocomplete="off"
+                               placeholder="Lien de l'image, ou collez l'image elle-même ici (Ctrl+V / Cmd+V)">
+                        <div class="input-group-append">
+                            <label class="btn btn-outline-secondary mb-0" for="imageFile" title="Choisir une image sur votre appareil">
+                                <i class="fas fa-folder-open"></i> Fichier
+                            </label>
+                        </div>
+                    </div>
+                    <input type="file" accept="image/*" id="imageFile" hidden>
+                    <small class="form-text text-muted" id="imageHelp">
+                        Clic droit sur une image &gt; « Copier l'image » puis collez-la ici, ou collez son lien, ou le lien de la page du produit.
+                    </small>
+                    <img id="imagePreview" class="image-preview" alt="Aperçu de l'image" hidden>
                 </div>
             </div>
 
