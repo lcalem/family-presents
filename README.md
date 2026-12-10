@@ -45,5 +45,6 @@ They cover the security rules (passwords, logins, forms, links, participations, 
 
 - **Passwords** are stored with PBKDF2. Accounts created with the old MD5 hashes are protected automatically (the MD5 hash is wrapped in PBKDF2 at startup, then fully re-hashed at the next login), so nobody has to change their password.
 - **Logins** are throttled: after 10 failed attempts in 15 minutes, that username is blocked for 15 minutes.
+- **Everyone can change their own password** ("Changer mon mot de passe" in the menu, `/password`). The current password is asked for, and wrong ones count as failed logins.
 - **Sessions** are signed with a key kept in `shared_images/.secret_key` (created on first start), or the `SECRET_KEY` environment variable if set. Deleting that file logs everyone out.
 - **Image links** are downloaded by the server only from public addresses on ports 80/443, so the site can't be used to reach other machines on your network. `IMAGE_FETCH_ALLOW_PRIVATE=1` lifts that for local testing only; never set it on the server.
