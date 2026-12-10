@@ -1,0 +1,6 @@
+# To run the tests:  pip install -r tests/requirements.txt  then  python -m pytest
+flask
+requests
+pymongo
+mongomock
+pytest
