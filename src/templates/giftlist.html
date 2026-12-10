@@ -5,6 +5,15 @@
 
 {% for gift in gifts %}
     <div class="gift-box">
+      <div class="gift-card" id="gift-card-{{ loop.index }}">
+       <div class="gift-face gift-face-front">
+        {% if gift.notes %}
+            <button type="button" class="btn btn-light btn-sm gift-notes-btn" onclick="flipGift({{ loop.index }}, true);"
+                    title="Voir les notes" aria-controls="gift-back-{{ loop.index }}">
+                <i class="far fa-sticky-note"></i> Notes
+            </button>
+        {% endif %}
+
         {% if gift.owner == userid %}
             <span onclick="popDeleteGift('{{gift._id}}', '{{gift.title}}');"><i class="fas fa-times delete-cross"></i></span>
 
@@ -82,6 +91,19 @@
             </form>
         {% endif %}
 
+       </div>
+
+       {% if gift.notes %}
+       <div class="gift-face gift-face-back" id="gift-back-{{ loop.index }}" aria-label="Notes : {{ gift.title }}">
+           <span class="gift-title">{{ gift.title }}</span>
+           <h6 class="gift-notes-heading"><i class="far fa-sticky-note"></i> Notes</h6>
+           <div class="gift-notes-text">{{ gift.notes }}</div>
+           <button type="button" class="btn btn-outline-secondary btn-sm gift-notes-back" onclick="flipGift({{ loop.index }}, false);">
+               <i class="fas fa-undo"></i> Retour
+           </button>
+       </div>
+       {% endif %}
+      </div>
     </div>
 {% endfor %}
 

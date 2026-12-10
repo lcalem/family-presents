@@ -292,3 +292,26 @@ function setupImageField() {
 }
 
 document.addEventListener('DOMContentLoaded', setupImageField);
+
+
+// Gift cards with notes: turn the card to show / hide the notes on its back.
+function flipGift(index, showNotes) {
+    var card = document.getElementById('gift-card-' + index);
+    if (!card) {
+        return;
+    }
+    card.classList.toggle('flipped', showNotes);
+    // move the focus to the visible face for keyboard users, once it can take it
+    var target = card.querySelector(showNotes ? '.gift-notes-back' : '.gift-notes-btn');
+    var tries = 0;
+    (function focusWhenVisible() {
+        if (!target || tries++ > 40) {
+            return;
+        }
+        if (getComputedStyle(target).visibility === 'visible') {
+            target.focus();
+        } else {
+            setTimeout(focusWhenVisible, 25);
+        }
+    })();
+}
