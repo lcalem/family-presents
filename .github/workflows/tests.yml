@@ -1,0 +1,31 @@
+name: Tests
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  python36:
+    name: Python 3.6 (same as the server)
+    runs-on: ubuntu-latest
+    container: python:3.6-slim
+    steps:
+      - uses: actions/checkout@v5
+      # newest versions that still support Python 3.6, like the server's Docker image installs
+      - run: pip install "flask<2.1" "werkzeug<2.1" requests "pymongo<4" mongomock "pytest<7.1"
+      - run: python -m pytest
+
+  current:
+    name: Current Python
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: pip install -r tests/requirements.txt
+      - run: python -m pytest

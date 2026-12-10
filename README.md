@@ -25,6 +25,18 @@ Guide intended for technical people, I don't have a general install yet sorry.
 After this procedure the website should be up and running on your server, to make it accessible from a specific URL you own you then need to make a DNS redirection to your server IP.
 
 
+## Tests
+
+The tests run the site on a fake in-memory database and fake websites, so they need neither Docker, MongoDB nor internet:
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install -r tests/requirements.txt
+.venv/bin/python -m pytest
+```
+
+They cover the security rules (passwords, logins, forms, links, participations, which addresses images may be downloaded from, `manage_users.py`) and the image formats people paste. GitHub runs them on every pull request, on Python 3.6 like the server and on a current Python.
+
+
 ## Security notes
 
 - **Passwords** are stored with PBKDF2. Accounts created with the old MD5 hashes are protected automatically (the MD5 hash is wrapped in PBKDF2 at startup, then fully re-hashed at the next login), so nobody has to change their password.
