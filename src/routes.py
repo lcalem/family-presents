@@ -28,6 +28,7 @@ app = Flask(__name__)
 app.secret_key = os.urandom(12)
 
 IMAGES_DIR = os.environ.get('IMAGES_DIR', '/app/images')
+MAX_NOTES_LENGTH = 500
 
 
 with app.app_context():
@@ -80,7 +81,15 @@ with app.app_context():
         if raw_data['link']:
             update_data["url"] = raw_data["link"]
 
+        # the form is prefilled with the current notes, so an empty field means they were erased
+        if 'notes' in raw_data:
+            update_data['notes'] = format_notes(raw_data['notes'])
+
         return update_data
+
+
+    def format_notes(notes):
+        return (notes or '').strip()[:MAX_NOTES_LENGTH]
 
 
     def format_gift_data(raw_data):
@@ -99,7 +108,8 @@ with app.app_context():
         gift_data = {
             "title": raw_data["title"],
             "price": price,
-            "location": raw_data["location"]
+            "location": raw_data["location"],
+            "notes": format_notes(raw_data.get("notes")),
         }
 
         gift_data["remaining_price"] = gift_data["price"]
@@ -396,7 +406,7 @@ with app.app_context():
         db = get_db()
         user = db.users.find_one({"_id": db_gift["owner"]})
 
-        template_gift = {k: v for k, v in db_gift.items() if k in ["title", "price", "location", "url", "remaining_price", "participations"]}
+        template_gift = {k: v for k, v in db_gift.items() if k in ["title", "price", "location", "url", "remaining_price", "participations", "notes"]}
 
         template_gift['owner'] = str(user['_id'])
         template_gift['owner_name'] = user["name"]

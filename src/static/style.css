@@ -206,11 +206,99 @@ a:hover, a:visited, a:link, a:active {
 .gift-box {
     width: 300px;
     height: 530px;
+    display: inline-block;
+    vertical-align: top;
+    margin: 0px 20px 20px 0px;
+    perspective: 1200px;
+    position: relative;
+}
+
+/* keep the hovered card (and its contributors tooltip) above its neighbours */
+.gift-box:hover {
+    z-index: 2;
+}
+
+/* card with notes: the front face turns to show the notes on the back */
+.gift-card {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transition: transform 0.5s ease;
+    transform-style: preserve-3d;
+}
+
+.gift-card.flipped {
+    transform: rotateY(180deg);
+}
+
+.gift-face {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
     border: 1px solid #e7e7e7;
     background-color: #f3f3f3;
     padding: 20px;
-    display: inline-block;
-    margin: 0px 20px 20px 0px;
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
+    /* swap which face is focusable / readable halfway through the turn */
+    transition: visibility 0s linear 0.25s;
+}
+
+.gift-card.flipped .gift-face-front,
+.gift-card:not(.flipped) .gift-face-back {
+    visibility: hidden;
+}
+
+.gift-face-back {
+    transform: rotateY(180deg);
+    display: flex;
+    flex-direction: column;
+}
+
+.gift-notes-btn {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    z-index: 1;
+    padding: 1px 8px;
+    font-size: 0.8em;
+    color: #555;
+    border-color: #ddd;
+    opacity: 0.9;
+}
+
+.gift-notes-heading {
+    color: #777;
+    margin: 0 0 10px 0;
+}
+
+.gift-face-back .gift-title {
+    height: auto;
+    margin: 10px 0 15px 0;
+}
+
+.gift-notes-text {
+    flex: 1;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+    background-color: #fff;
+    border: 1px solid #e7e7e7;
+    border-radius: 4px;
+    padding: 10px;
+}
+
+.gift-notes-back {
+    align-self: flex-start;
+    margin-top: 15px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .gift-card, .gift-face {
+        transition: none;
+    }
 }
 
 .gift-img {
