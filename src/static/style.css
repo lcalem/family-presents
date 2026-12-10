@@ -136,10 +136,10 @@ a:hover, a:visited, a:link, a:active {
     display: inline-block;
     border: 1px solid #e7e7e7;
     background-color: #f3f3f3;
-    flex: 0 0 300px;
-    width: 300px;
+    flex: 0 0 240px;
+    width: 240px;
     min-height: 400px;
-    margin: 30px 0px 30px 30px;
+    margin: 30px 0px 30px 20px;
     padding: 40px 10px 10px 10px;
 }
 
@@ -164,7 +164,7 @@ a:hover, a:visited, a:link, a:active {
 .content {
     flex: 1;
     min-width: 0;
-    margin: 30px;
+    margin: 30px 20px;
     min-height: 400px;
 }
 
@@ -210,11 +210,9 @@ a:hover, a:visited, a:link, a:active {
 }
 
 .gift-box {
+    flex: 0 0 300px;
     width: 300px;
     height: 530px;
-    display: inline-block;
-    vertical-align: top;
-    margin: 0px 20px 20px 0px;
     perspective: 1200px;
     position: relative;
 }
@@ -390,7 +388,7 @@ a:hover, a:visited, a:link, a:active {
 }
 
 .tooltipi .tooltiptexti {
-  visibility: hidden;
+  display: none;
   width: 200px;
   background-color: #555;
   font-family: "Roboto", "Helvetica Neue", Helvetica, Arial, sans-serif;
@@ -400,22 +398,22 @@ a:hover, a:visited, a:link, a:active {
   padding: 5px 0;
   position: absolute;
   z-index: 1;
-  top: -5px;
-  left: 130%;
+  /* below the icon, right-aligned, so it stays inside the card at any screen width */
+  top: 130%;
+  right: -10px;
 }
 
 .tooltipi .tooltiptexti::after {
   content: "";
   position: absolute;
-  top: 50%;
-  right: 100%;
-  margin-top: -5px;
+  bottom: 100%;
+  right: 12px;
   border-width: 5px;
   border-style: solid;
-  border-color: transparent #555 transparent transparent;
+  border-color: transparent transparent #555 transparent;
 }
 .tooltipi:hover .tooltiptexti {
-  visibility: visible;
+  display: block;
 }
 
 .tooltipi dl {
@@ -468,7 +466,16 @@ a:hover, a:visited, a:link, a:active {
     max-width: 100%;
 }
 
-@media (max-width: 767px) {
+/* gift cards keep their size; the gap only goes *between* cards, so a row fits one more card */
+.gift-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+/* Below 920px the menu goes behind the "Menu" button, so cards get the whole width:
+   2 cards per row from ~680px, 1 on phones. */
+@media (max-width: 919px) {
     .header ul {
         display: flex;
         flex-wrap: wrap;
@@ -529,9 +536,8 @@ a:hover, a:visited, a:link, a:active {
         min-height: 0;
     }
 
-    .gift-box {
-        display: block;
-        margin: 0 auto 20px auto;
+    .gift-list {
+        justify-content: center;
     }
 
     .surprise-btn {
@@ -539,14 +545,4 @@ a:hover, a:visited, a:link, a:active {
         margin: 0 0 15px 0;
     }
 
-    /* contributors tooltip: open below the price instead of off the right edge */
-    .tooltipi .tooltiptexti {
-        top: 130%;
-        left: auto;
-        right: -10px;
-    }
-
-    .tooltipi .tooltiptexti::after {
-        display: none;
-    }
 }
