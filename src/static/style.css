@@ -556,3 +556,13 @@ a:hover, a:visited, a:link, a:active {
     color: #777;
     font-size: 0.9em;
 }
+
+.surprise-form {
+    margin: 0;
+}
+
+.login-error {
+    color: #c0392b;
+    text-align: center;
+    margin: 0 0 15px 0;
+}

@@ -4,6 +4,7 @@
         <h1>Mettre à jour un souhait</h1>
 
         <form class="form-gift" method="POST" action="/updategift/{{gift._id}}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div class="form-group row">
                 <label for="inputTitle" class="col-sm-2 col-form-label">Titre</label>
                 <div class="col-sm-10">

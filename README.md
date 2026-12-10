@@ -18,7 +18,16 @@ Guide intended for technical people, I don't have a general install yet sorry.
 4. `cd` in the repo and build the docker using `make build_prod`
 5. Up the server and the DB using `make run_all_prod`
 6. Go in the db container (`docker exec -it docker_mongo_prod_1 mongo`) and set the active db to "data" (mongo> `use data`)
-7. Insert users of your system `db.users.insert({"name": "<DISPLAY_NAME>", "username": "<USERNAME>", "password": "<PASSWORD_HASH>", "families":["Smith", "Dupond"]})`
+7. Add the users of your system (the password is asked for, and stored hashed with PBKDF2):
+   `docker-compose -f docker/docker-compose-prod.yml exec server_prod python3 /app/manage_users.py add <USERNAME> "<DISPLAY_NAME>" Smith Dupond`
+   (`... manage_users.py password <USERNAME>` to change a password, `... manage_users.py list` to list users)
 
 After this procedure the website should be up and running on your server, to make it accessible from a specific URL you own you then need to make a DNS redirection to your server IP.
 
+
+## Security notes
+
+- **Passwords** are stored with PBKDF2. Accounts created with the old MD5 hashes are protected automatically (the MD5 hash is wrapped in PBKDF2 at startup, then fully re-hashed at the next login), so nobody has to change their password.
+- **Logins** are throttled: after 10 failed attempts in 15 minutes, that username is blocked for 15 minutes.
+- **Sessions** are signed with a key kept in `shared_images/.secret_key` (created on first start), or the `SECRET_KEY` environment variable if set. Deleting that file logs everyone out.
+- **Image links** are downloaded by the server only from public addresses on ports 80/443, so the site can't be used to reach other machines on your network. `IMAGE_FETCH_ALLOW_PRIVATE=1` lifts that for local testing only; never set it on the server.

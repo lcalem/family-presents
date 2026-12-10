@@ -19,7 +19,10 @@
             <span id="actual-message">test error message</span>
         </div>
         <button type="button" class="btn btn-danger btn-alert-msg" onclick="hideError();">Annuler</button>
-        <a type="button" id="delete-msg-yes" class="btn btn-danger btn-alert-msg">Oui</a>
+        <form method="POST" id="delete-gift-form" class="d-inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-danger btn-alert-msg">Oui</button>
+        </form>
     </div>
 </div>
 

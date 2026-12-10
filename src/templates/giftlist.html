@@ -16,7 +16,7 @@
         {% endif %}
 
         {% if gift.owner == userid %}
-            <span onclick="popDeleteGift('{{gift._id}}', '{{gift.title}}');"><i class="fas fa-times delete-cross"></i></span>
+            <span data-gift-id="{{ gift._id }}" data-gift-title="{{ gift.title }}" onclick="popDeleteGift(this.dataset.giftId, this.dataset.giftTitle);"><i class="fas fa-times delete-cross" title="Supprimer"></i></span>
 
             {% if gift.price %}
                 <a href="/updategift/{{gift._id}}"><i class="far fa-edit edit-gift"></i></a>
@@ -79,6 +79,7 @@
             <button type="button" class="btn btn-primary btn-participate" id="btn-participate-{{ loop.index }}" onclick="participate({{ loop.index }});">Participer</button>
 
             <form class="form-gift" method="POST" action="/participate">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="div-gift" id="div-gift-{{ loop.index }}">
                     <div class="input-group mb-3">
                         <div class="input-group-prepend">
