@@ -22,3 +22,7 @@ Guide intended for technical people, I don't have a general install yet sorry.
 
 After this procedure the website should be up and running on your server, to make it accessible from a specific URL you own you then need to make a DNS redirection to your server IP.
 
+
+## Updating the server automatically
+
+The server can update itself whenever `master` changes on GitHub, without opening anything on your router: see [deploy/README.md](deploy/README.md).
