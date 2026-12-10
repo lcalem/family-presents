@@ -18,7 +18,8 @@ website is then just merging a PR on GitHub.
 ## One-time setup (on the server, from home)
 
 Takes about 5 minutes. Connect to the server as usual (`ssh username@local_ip`), with the user
-that normally runs the docker commands.
+that normally runs the docker commands. If you type `sudo docker ...` there, run the script with
+`sudo` too, and add the cron line below with `sudo crontab -e`.
 
 1. Go to the repo and check it's clean and on `master`:
 

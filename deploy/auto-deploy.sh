@@ -54,15 +54,42 @@ fi
 echo $$ > "$LOCK/pid"
 trap 'rm -rf "$LOCK"' EXIT
 
-compose() {
-    if command -v docker-compose >/dev/null 2>&1; then
-        docker-compose -f "$COMPOSE_FILE" "$@"
-    else
-        docker compose -f "$COMPOSE_FILE" "$@"
-    fi
-}
+# Docker must work for this user (cron runs the script as the user whose crontab it is)
+docker_error="$(docker ps -q 2>&1 >/dev/null)" || \
+    fail "can't use Docker as $(id -un): $docker_error. Run this script as the user that runs your docker commands (if that's with sudo: sudo $0, and put the cron line in 'sudo crontab -e')"
+
+# Prefer the current "docker compose" over the old "docker-compose": an old docker-compose (1.x)
+# can't read the compose file, and doesn't see containers started by the new one. COMPOSE="..." overrides.
+if [ -n "${COMPOSE:-}" ]; then
+    read -r -a COMPOSE_CMD <<< "$COMPOSE"
+elif docker compose version >/dev/null 2>&1; then
+    COMPOSE_CMD=(docker compose)
+elif command -v docker-compose >/dev/null 2>&1; then
+    COMPOSE_CMD=(docker-compose)
+else
+    fail "neither 'docker compose' nor 'docker-compose' is installed"
+fi
+
+compose() { "${COMPOSE_CMD[@]}" -f "$COMPOSE_FILE" "$@"; }
 
 container_id() { compose ps -q "$SERVICE" 2>/dev/null | head -n 1 || true; }
+
+# Like container_id, but says what went wrong instead of "not running"
+site_container() {
+    local out err="$STATE_DIR/compose-error"
+    if ! out="$(compose ps -q "$SERVICE" 2>"$err")"; then
+        fail "'${COMPOSE_CMD[*]} -f $COMPOSE_FILE ps' failed: $(tr '\n' ' ' < "$err")"
+    fi
+    out="$(echo "$out" | head -n 1)"
+    if [ -z "$out" ]; then
+        # running, but started some other way (another copy of the repo, another project name...)?
+        local other
+        other="$(docker ps --filter "label=com.docker.compose.service=$SERVICE" \
+            --format '{{.Names}} (started from {{.Label "com.docker.compose.project.working_dir"}})' | head -n 1)"
+        [ -z "$other" ] || fail "the site runs as container $other, but '${COMPOSE_CMD[*]}' from $REPO_DIR doesn't see it as its own. Was it started from another folder, or with another tool? Run this script from that copy of the repo"
+    fi
+    echo "$out"
+}
 
 healthy() {
     local deadline=$((SECONDS + HEALTH_TIMEOUT)) cid
@@ -99,7 +126,7 @@ git merge-base --is-ancestor HEAD "origin/$BRANCH" || fail "$REPO_DIR has commit
 
 # Gift images live in $PROJECT_HOME/shared_images, mounted into the container. Restarting with
 # another PROJECT_HOME would show every gift with the default image, so reuse the running one.
-cid="$(container_id)"
+cid="$(site_container)" || exit 1
 if [ -n "$cid" ]; then
     mounted="$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/app/images"}}{{.Source}}{{end}}{{end}}' "$cid")"
     case "$mounted" in
@@ -115,7 +142,7 @@ fi
 export PROJECT_HOME
 
 if [ "$CHECK_ONLY" = 1 ]; then
-    log "check: repo $REPO_DIR on $BRANCH, images in $PROJECT_HOME/shared_images, site container ${cid:-not running}"
+    log "check: using '${COMPOSE_CMD[*]}', repo $REPO_DIR on $BRANCH, images in $PROJECT_HOME/shared_images, site container ${cid:-not running}"
     if [ "$current" = "$target" ]; then
         log "check: up to date with GitHub ($(git log -1 --format='%h %s'))"
     else
