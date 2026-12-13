@@ -139,7 +139,7 @@ a:hover, a:visited, a:link, a:active {
     flex: 0 0 300px;
     width: 300px;
     min-height: 400px;
-    margin: 30px 10px 30px 30px;
+    margin: 30px;
     padding: 40px 10px 10px 10px;
 }
 
@@ -164,7 +164,7 @@ a:hover, a:visited, a:link, a:active {
 .content {
     flex: 1;
     min-width: 0;
-    margin: 30px 20px;
+    margin: 30px 20px 30px 30px;  /* with the menu's 30px: 60px between menu and cards */
     min-height: 400px;
 }
 
@@ -479,11 +479,12 @@ a:hover, a:visited, a:link, a:active {
     display: flex;
     flex-wrap: wrap;
     gap: 20px;
+    max-width: 940px;  /* at most 3 cards per row */
 }
 
-/* Below 1000px the menu goes behind the "Menu" button, so cards get the whole width:
-   2 cards per row from ~680px, 1 on phones. */
-@media (max-width: 999px) {
+/* Below 1050px the menu goes behind the "Menu" button, so cards get the whole width:
+   2 cards per row from ~680px, 3 from ~980px, 1 on phones. */
+@media (max-width: 1049px) {
     .header ul {
         display: flex;
         flex-wrap: wrap;
@@ -546,6 +547,7 @@ a:hover, a:visited, a:link, a:active {
 
     .gift-list {
         justify-content: center;
+        margin: 0 auto;
     }
 
     .surprise-btn {
