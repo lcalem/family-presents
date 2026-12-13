@@ -118,6 +118,36 @@ with app.app_context():
     app.jinja_env.globals['csrf_token'] = get_csrf_token
 
 
+    # ---------------------------------------------------------------- static files
+
+    _static_versions = {}
+
+    def static_file_version(filename):
+        '''Short hash of a static file's content, or None if there's no such file.'''
+        path = os.path.join(app.static_folder, filename)
+        try:
+            stat = os.stat(path)
+        except OSError:
+            return None
+        key = (path, stat.st_mtime, stat.st_size)
+        if key not in _static_versions:
+            with open(path, 'rb') as f:
+                _static_versions[key] = hashlib.md5(f.read()).hexdigest()[:10]
+        return _static_versions[key]
+
+
+    @app.url_defaults
+    def add_static_version(endpoint, values):
+        '''
+        style.css?v=<hash of its content>: the link changes whenever the file does, so browsers
+        fetch the new CSS / JS after a deploy instead of reusing the copy they saved before.
+        '''
+        if endpoint == 'static' and 'filename' in values and 'v' not in values:
+            version = static_file_version(values['filename'])
+            if version:
+                values['v'] = version
+
+
     _legacy_hashes_upgraded = False
 
     @app.before_request

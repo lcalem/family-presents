@@ -136,10 +136,10 @@ a:hover, a:visited, a:link, a:active {
     display: inline-block;
     border: 1px solid #e7e7e7;
     background-color: #f3f3f3;
-    flex: 0 0 240px;
-    width: 240px;
+    flex: 0 0 300px;
+    width: 300px;
     min-height: 400px;
-    margin: 30px 0px 30px 20px;
+    margin: 30px 10px 30px 30px;
     padding: 40px 10px 10px 10px;
 }
 
@@ -481,9 +481,9 @@ a:hover, a:visited, a:link, a:active {
     gap: 20px;
 }
 
-/* Below 920px the menu goes behind the "Menu" button, so cards get the whole width:
+/* Below 1000px the menu goes behind the "Menu" button, so cards get the whole width:
    2 cards per row from ~680px, 1 on phones. */
-@media (max-width: 919px) {
+@media (max-width: 999px) {
     .header ul {
         display: flex;
         flex-wrap: wrap;

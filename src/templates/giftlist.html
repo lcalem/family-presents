@@ -33,8 +33,6 @@
             {% if gift.location %}
                 <dt class="col-3">Où</dt>
                 <dd class="col-9">{{ gift.location }}</dd>
-            {% else %}
-                <dt class="col-3" style="visibility: hidden;">Placeholder</dt>
             {% endif %}
 
             {% if gift.price %}
@@ -63,16 +61,18 @@
                         {% endif %}
                     {% endif %}
                 </dd>
-            {% else %}
-                <dt class="col-3" style="visibility: hidden;">Placeholder</dt>
             {% endif %}
 
             {% if gift.url %}
                 <dt class="col-3">Lien</dt>
                 <dd class="col-9"><a href="{{ gift.url }}">Cliquez ici</a></dd>
-            {% else %}
-                <dt class="col-3" style="visibility: hidden;">Placeholder</dt>
             {% endif %}
+
+            {# one invisible full-width line per missing row, at the end so nothing shifts:
+               every card keeps the same height and the Participer button stays in place #}
+            {% for present in [gift.location, gift.price, gift.url] if not present %}
+                <dd class="col-12 invisible" aria-hidden="true">-</dd>
+            {% endfor %}
         </dl>
 
         {% if gift.owner != userid and gift.price and gift.remaining_price > 0 %}
